@@ -20,7 +20,8 @@ campeonato = st.sidebar.selectbox(
         "Copa do Brasil",
         "Copa Sul-Americana",
         "Campeonato Paulista",
-        "Copa São Paulo de Futebol Júnior"
+        "Copa São Paulo de Futebol Júnior",
+        "Copa do Mundo Feminina"
     ]
 )
 
@@ -40,6 +41,17 @@ elif campeonato == "Copa São Paulo de Futebol Júnior":
             "Final (Jogo Único)"
         ]
     )
+elif campeonato == "Copa do Mundo Feminina":
+    fase = st.sidebar.selectbox(
+        "Selecione a Fase",
+        [
+            "Fase de Grupos (4 Potes e 12 Grupos)",
+            "Oitavas de Final (Jogo Único)",
+            "Quartas de Final (Jogo Único)",
+            "Semifinais (Jogo Único)",
+            "Final (Jogo Único)"
+        ]
+    )
 else:
     fase = st.sidebar.selectbox(
         "Selecione a Fase",
@@ -52,7 +64,7 @@ else:
     )
 
 st.sidebar.markdown("---")
-st.sidebar.info("Preencha os campos ao lado com os nomes dos times separados por vírgula. Ex: `São Paulo Sub-20, Palmeiras Sub-20`")
+st.sidebar.info("Preencha os campos ao lado com os nomes das seleções ou times separados por vírgula. Ex: `Brasil, Espanha, EUA`")
 
 # --- ÁREA PRINCIPAL DE ENTRADA DE DADOS ---
 st.header(f"Parâmetros: {campeonato} - {fase}")
@@ -60,9 +72,79 @@ st.header(f"Parâmetros: {campeonato} - {fase}")
 dados_input = {}
 
 # ==========================================
-# 1. COPA SÃO PAULO DE FUTEBOL JÚNIOR
+# 1. COPA DO MUNDO FEMININA
 # ==========================================
-if campeonato == "Copa São Paulo de Futebol Júnior" and "Fase de Grupos" in fase:
+if campeonato == "Copa do Mundo Feminina" and "Fase de Grupos" in fase:
+    st.subheader("1. Potes do Sorteio (Potes 1 a 4)")
+    col1, col2 = st.columns(2)
+    with col1:
+        dados_input["pote1"] = st.text_area(
+            "Pote 1 (Sep. por vírgula)",
+            "Brasil, Estados Unidos, Espanha, Alemanha, Inglaterra, França, Japão, Suécia, Canadá, Austrália, Países Baixos, Noruega",
+            key="mundial_pote1"
+        )
+        dados_input["pote2"] = st.text_area(
+            "Pote 2 (Sep. por vírgula)",
+            "Dinamarca, Itália, Suíça, Colômbia, Argentina, Coreia do Sul, Islândia, Portugal, Áustria, Irlanda, Escócia, Bélgica",
+            key="mundial_pote2"
+        )
+    with col2:
+        dados_input["pote3"] = st.text_area(
+            "Pote 3 (Sep. por vírgula)",
+            "China, Chile, Nigéria, África do Sul, Marrocos, Zâmbia, Jamaica, Costa Rica, Filipinas, Vietnã, Nova Zelândia, Taiwan",
+            key="mundial_pote3"
+        )
+        dados_input["pote4"] = st.text_area(
+            "Pote 4 (Sep. por vírgula)",
+            "Paraguai, Uruguai, Haiti, Panamá, Camarões, Gana, Tailândia, Papua-Nova Guiné, Marrocos B, Seleção Repescagem 1, Seleção Repescagem 2, Seleção Repescagem 3",
+            key="mundial_pote4"
+        )
+
+    st.subheader("2. Grupos da Copa do Mundo Feminina (A ao L)")
+    st.caption("Grupos deixados em branco não aparecerão no HTML final.")
+    grupos_mundial = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]
+    exemplos_grupos_mundial = {
+        "A": "Brasil, Suíça, África do Sul, Paraguai",
+        "B": "Espanha, Portugal, Nigéria, Uruguai",
+        "C": "Estados Unidos, Colômbia, Jamaica, Haiti",
+        "D": "Alemanha, Dinamarca, China, Panamá",
+        "E": "Inglaterra, Itália, Nova Zelândia, Camarões",
+        "F": "França, Islândia, Marrocos, Gana",
+        "G": "Japão, Coreia do Sul, Zâmbia, Tailândia",
+        "H": "Suécia, Áustria, Filipinas, Costa Rica",
+        "I": "Canadá, Irlanda, Vietnã, Seleção Repescagem 1",
+        "J": "Austrália, Escócia, Chile, Seleção Repescagem 2",
+        "K": "Países Baixos, Bélgica, Taiwan, Seleção Repescagem 3",
+        "L": "Noruega, Argentina, Papua-Nova Guiné, Seleção Repescagem 4"
+    }
+    dados_input["grupos_mundial"] = {}
+    cols_mundial = st.columns(4)
+    for idx_g, letra in enumerate(grupos_mundial):
+        with cols_mundial[idx_g % 4]:
+            padrao = exemplos_grupos_mundial.get(letra, f"Seleção {letra}1, Seleção {letra}2, Seleção {letra}3, Seleção {letra}4")
+            dados_input["grupos_mundial"][letra] = st.text_input(f"Grupo {letra}", padrao, key=f"mundial_g_{letra}")
+
+elif campeonato == "Copa do Mundo Feminina" and "Jogo Único" in fase:
+    qtd_confrontos_map = {
+        "Oitavas de Final (Jogo Único)": 8,
+        "Quartas de Final (Jogo Único)": 4,
+        "Semifinais (Jogo Único)": 2,
+        "Final (Jogo Único)": 1
+    }
+    qtd = qtd_confrontos_map[fase]
+    st.subheader(f"Confrontos - {fase}")
+    chaves_cols = st.columns(2 if qtd > 1 else 1)
+    dados_input["chaves_jogo_unico"] = []
+    for i in range(1, qtd + 1):
+        with chaves_cols[(i - 1) % len(chaves_cols)]:
+            label_confronto = "Grande Final" if qtd == 1 else f"Confronto {i}"
+            val = st.text_input(f"{label_confronto} (Ex: Brasil, Espanha)", f"Seleção A{i}, Seleção B{i}", key=f"mundial_ju_{i}")
+            dados_input["chaves_jogo_unico"].append((label_confronto, val))
+
+# ==========================================
+# 2. COPA SÃO PAULO DE FUTEBOL JÚNIOR
+# ==========================================
+elif campeonato == "Copa São Paulo de Futebol Júnior" and "Fase de Grupos" in fase:
     st.subheader("Grupos da Copinha (1 ao 32)")
     st.caption("Preencha os times de cada grupo separados por vírgula. Grupos deixados em branco não aparecerão no HTML final (ou você pode preencher todos os 32).")
 
@@ -127,7 +209,7 @@ elif campeonato == "Copa São Paulo de Futebol Júnior" and "Jogo Único" in fas
             dados_input["chaves_jogo_unico"].append((label_confronto, val))
 
 # ==========================================
-# 2. CAMPEONATO PAULISTA
+# 3. CAMPEONATO PAULISTA
 # ==========================================
 elif campeonato == "Campeonato Paulista" and "Fase de Grupos" in fase:
     st.subheader("1. Potes do Paulistão (Potes 1 a 4)")
@@ -149,7 +231,7 @@ elif campeonato == "Campeonato Paulista" and "Fase de Grupos" in fase:
         dados_input["grupoD"] = st.text_input("Grupo D", "Corinthians, Novorizontino, Santo André, (Time A)")
 
 # ==========================================
-# 3. LIBERTADORES / SUL-AMERICANA / COPA DO BRASIL
+# 4. LIBERTADORES / SUL-AMERICANA / COPA DO BRASIL
 # ==========================================
 elif "Fase de Grupos" in fase:
     st.subheader("1. Potes de Origem")
@@ -302,7 +384,45 @@ if st.button("🚀 Gerar Bloco HTML para o CMS", type="primary", use_container_w
     </header>
 """
 
-    if campeonato == "Copa São Paulo de Futebol Júnior" and "Fase de Grupos" in fase:
+    if campeonato == "Copa do Mundo Feminina" and "Fase de Grupos" in fase:
+        cards_grupos_mundial = ""
+        for letra, texto_selecoes in dados_input["grupos_mundial"].items():
+            if texto_selecoes.strip():
+                cards_grupos_mundial += f'        <div class="r7-card r7-grupo"><div class="r7-card-header">Grupo {letra}</div>{gerar_itens_html(texto_selecoes)}</div>\n'
+
+        html_gerado += f"""
+    <div class="r7-section-header r7-potes-header">Potes do Sorteio</div>
+    <div class="r7-grid-layout">
+        <div class="r7-card r7-pote"><div class="r7-card-header">Pote 1</div>{gerar_itens_html(dados_input["pote1"])}</div>
+        <div class="r7-card r7-pote"><div class="r7-card-header">Pote 2</div>{gerar_itens_html(dados_input["pote2"])}</div>
+        <div class="r7-card r7-pote"><div class="r7-card-header">Pote 3</div>{gerar_itens_html(dados_input["pote3"])}</div>
+        <div class="r7-card r7-pote"><div class="r7-card-header">Pote 4</div>{gerar_itens_html(dados_input["pote4"])}</div>
+    </div>
+
+    <div class="r7-section-header r7-grupos-header">Grupos da Copa do Mundo Feminina</div>
+    <div class="r7-grid-layout">
+{cards_grupos_mundial}    </div>
+"""
+
+    elif campeonato == "Copa do Mundo Feminina" and "Jogo Único" in fase:
+        html_gerado += """
+    <div class="r7-section-header r7-confrontos-header">Confrontos (Jogo Único)</div>
+    <div class="r7-grid-layout">
+"""
+        for label_confronto, chave_str in dados_input["chaves_jogo_unico"]:
+            partes = [p.strip() for p in chave_str.split(",")]
+            t1 = partes[0] if len(partes) > 0 and partes[0] else "Seleção A"
+            t2 = partes[1] if len(partes) > 1 and partes[1] else "Seleção B"
+
+            html_gerado += f"""
+        <div class="r7-card r7-confronto">
+            <div class="r7-card-header">{label_confronto}</div>
+            <div class="r7-item-lista"><span class="r7-tag-jogo r7-unico">ÚNICO</span><span class="r7-time-txt">{t1}</span> <span class="r7-vs">X</span> <span class="r7-time-txt">{t2}</span></div>
+        </div>
+"""
+        html_gerado += "    </div>\n"
+
+    elif campeonato == "Copa São Paulo de Futebol Júnior" and "Fase de Grupos" in fase:
         cards_grupos = ""
         for g, texto_times in dados_input["grupos_copinha"].items():
             if texto_times.strip():
