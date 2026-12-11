@@ -45,7 +45,7 @@ elif campeonato == "Copa do Mundo Feminina":
     fase = st.sidebar.selectbox(
         "Selecione a Fase",
         [
-            "Fase de Grupos (4 Potes e 12 Grupos)",
+            "Fase de Grupos (4 Potes e 8 Grupos)",
             "Oitavas de Final (Jogo Único)",
             "Quartas de Final (Jogo Único)",
             "Semifinais (Jogo Único)",
@@ -80,42 +80,38 @@ if campeonato == "Copa do Mundo Feminina" and "Fase de Grupos" in fase:
     with col1:
         dados_input["pote1"] = st.text_area(
             "Pote 1 (Sep. por vírgula)",
-            "Brasil, Estados Unidos, Espanha, Alemanha, Inglaterra, França, Japão, Suécia, Canadá, Austrália, Países Baixos, Noruega",
+            "Brasil, Estados Unidos, Espanha, Alemanha, Inglaterra, França, Japão, Suécia",
             key="mundial_pote1"
         )
         dados_input["pote2"] = st.text_area(
             "Pote 2 (Sep. por vírgula)",
-            "Dinamarca, Itália, Suíça, Colômbia, Argentina, Coreia do Sul, Islândia, Portugal, Áustria, Irlanda, Escócia, Bélgica",
+            "Canadá, Austrália, Países Baixos, Noruega, Dinamarca, Itália, Suíça, Colômbia",
             key="mundial_pote2"
         )
     with col2:
         dados_input["pote3"] = st.text_area(
             "Pote 3 (Sep. por vírgula)",
-            "China, Chile, Nigéria, África do Sul, Marrocos, Zâmbia, Jamaica, Costa Rica, Filipinas, Vietnã, Nova Zelândia, Taiwan",
+            "Argentina, Coreia do Sul, Islândia, Portugal, Áustria, Irlanda, Escócia, Bélgica",
             key="mundial_pote3"
         )
         dados_input["pote4"] = st.text_area(
             "Pote 4 (Sep. por vírgula)",
-            "Paraguai, Uruguai, Haiti, Panamá, Camarões, Gana, Tailândia, Papua-Nova Guiné, Marrocos B, Seleção Repescagem 1, Seleção Repescagem 2, Seleção Repescagem 3",
+            "China, Chile, Nigéria, África do Sul, Marrocos, Zâmbia, Jamaica, Costa Rica",
             key="mundial_pote4"
         )
 
-    st.subheader("2. Grupos da Copa do Mundo Feminina (A ao L)")
+    st.subheader("2. Grupos da Copa do Mundo Feminina (A ao H)")
     st.caption("Grupos deixados em branco não aparecerão no HTML final.")
-    grupos_mundial = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]
+    grupos_mundial = ["A", "B", "C", "D", "E", "F", "G", "H"]
     exemplos_grupos_mundial = {
-        "A": "Brasil, Suíça, África do Sul, Paraguai",
-        "B": "Espanha, Portugal, Nigéria, Uruguai",
-        "C": "Estados Unidos, Colômbia, Jamaica, Haiti",
-        "D": "Alemanha, Dinamarca, China, Panamá",
-        "E": "Inglaterra, Itália, Nova Zelândia, Camarões",
-        "F": "França, Islândia, Marrocos, Gana",
-        "G": "Japão, Coreia do Sul, Zâmbia, Tailândia",
-        "H": "Suécia, Áustria, Filipinas, Costa Rica",
-        "I": "Canadá, Irlanda, Vietnã, Seleção Repescagem 1",
-        "J": "Austrália, Escócia, Chile, Seleção Repescagem 2",
-        "K": "Países Baixos, Bélgica, Taiwan, Seleção Repescagem 3",
-        "L": "Noruega, Argentina, Papua-Nova Guiné, Seleção Repescagem 4"
+        "A": "Brasil, Suíça, África do Sul, Costa Rica",
+        "B": "Espanha, Portugal, Nigéria, Jamaica",
+        "C": "Estados Unidos, Colômbia, Islândia, Zâmbia",
+        "D": "Alemanha, Dinamarca, Coreia do Sul, Marrocos",
+        "E": "Inglaterra, Itália, Escócia, África do Sul",
+        "F": "França, Países Baixos, Áustria, Chile",
+        "G": "Japão, Canadá, Bélgica, Argentina",
+        "H": "Suécia, Noruega, Irlanda, China"
     }
     dados_input["grupos_mundial"] = {}
     cols_mundial = st.columns(4)
@@ -391,6 +387,10 @@ if st.button("🚀 Gerar Bloco HTML para o CMS", type="primary", use_container_w
                 cards_grupos_mundial += f'        <div class="r7-card r7-grupo"><div class="r7-card-header">Grupo {letra}</div>{gerar_itens_html(texto_selecoes)}</div>\n'
 
         html_gerado += f"""
+    <div class="r7-section-header r7-grupos-header">Grupos da Copa do Mundo Feminina</div>
+    <div class="r7-grid-layout">
+{cards_grupos_mundial}    </div>
+
     <div class="r7-section-header r7-potes-header">Potes do Sorteio</div>
     <div class="r7-grid-layout">
         <div class="r7-card r7-pote"><div class="r7-card-header">Pote 1</div>{gerar_itens_html(dados_input["pote1"])}</div>
@@ -398,10 +398,6 @@ if st.button("🚀 Gerar Bloco HTML para o CMS", type="primary", use_container_w
         <div class="r7-card r7-pote"><div class="r7-card-header">Pote 3</div>{gerar_itens_html(dados_input["pote3"])}</div>
         <div class="r7-card r7-pote"><div class="r7-card-header">Pote 4</div>{gerar_itens_html(dados_input["pote4"])}</div>
     </div>
-
-    <div class="r7-section-header r7-grupos-header">Grupos da Copa do Mundo Feminina</div>
-    <div class="r7-grid-layout">
-{cards_grupos_mundial}    </div>
 """
 
     elif campeonato == "Copa do Mundo Feminina" and "Jogo Único" in fase:
