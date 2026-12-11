@@ -486,14 +486,6 @@ if st.button("🚀 Gerar Bloco HTML para o CMS", type="primary", use_container_w
 
     elif campeonato == "Campeonato Paulista":
         html_gerado += f"""
-    <div class="r7-section-header r7-potes-header">Potes do Sorteio</div>
-    <div class="r7-grid-layout">
-        <div class="r7-card r7-pote"><div class="r7-card-header">Pote 1</div>{gerar_itens_html(dados_input["pote1"])}</div>
-        <div class="r7-card r7-pote"><div class="r7-card-header">Pote 2</div>{gerar_itens_html(dados_input["pote2"])}</div>
-        <div class="r7-card r7-pote"><div class="r7-card-header">Pote 3</div>{gerar_itens_html(dados_input["pote3"])}</div>
-        <div class="r7-card r7-pote"><div class="r7-card-header">Pote 4</div>{gerar_itens_html(dados_input["pote4"])}</div>
-    </div>
-
     <div class="r7-section-header r7-grupos-header">Grupos do Paulistão</div>
     <div class="r7-grid-layout">
         <div class="r7-card r7-grupo"><div class="r7-card-header">Grupo A</div>{gerar_itens_html(dados_input["grupoA"])}</div>
@@ -501,10 +493,7 @@ if st.button("🚀 Gerar Bloco HTML para o CMS", type="primary", use_container_w
         <div class="r7-card r7-grupo"><div class="r7-card-header">Grupo C</div>{gerar_itens_html(dados_input["grupoC"])}</div>
         <div class="r7-card r7-grupo"><div class="r7-card-header">Grupo D</div>{gerar_itens_html(dados_input["grupoD"])}</div>
     </div>
-"""
 
-    elif "Fase de Grupos" in fase:
-        html_gerado += f"""
     <div class="r7-section-header r7-potes-header">Potes do Sorteio</div>
     <div class="r7-grid-layout">
         <div class="r7-card r7-pote"><div class="r7-card-header">Pote 1</div>{gerar_itens_html(dados_input["pote1"])}</div>
@@ -512,7 +501,10 @@ if st.button("🚀 Gerar Bloco HTML para o CMS", type="primary", use_container_w
         <div class="r7-card r7-pote"><div class="r7-card-header">Pote 3</div>{gerar_itens_html(dados_input["pote3"])}</div>
         <div class="r7-card r7-pote"><div class="r7-card-header">Pote 4</div>{gerar_itens_html(dados_input["pote4"])}</div>
     </div>
+"""
 
+    elif "Fase de Grupos" in fase:
+        html_gerado += f"""
     <div class="r7-section-header r7-grupos-header">Grupos da Competição</div>
     <div class="r7-grid-layout">
         <div class="r7-card r7-grupo"><div class="r7-card-header">Grupo A</div>{gerar_itens_html(dados_input["grupoA"])}</div>
@@ -523,6 +515,14 @@ if st.button("🚀 Gerar Bloco HTML para o CMS", type="primary", use_container_w
         <div class="r7-card r7-grupo"><div class="r7-card-header">Grupo F</div>{gerar_itens_html(dados_input["grupoF"])}</div>
         <div class="r7-card r7-grupo"><div class="r7-card-header">Grupo G</div>{gerar_itens_html(dados_input["grupoG"])}</div>
         <div class="r7-card r7-grupo"><div class="r7-card-header">Grupo H</div>{gerar_itens_html(dados_input["grupoH"])}</div>
+    </div>
+
+    <div class="r7-section-header r7-potes-header">Potes do Sorteio</div>
+    <div class="r7-grid-layout">
+        <div class="r7-card r7-pote"><div class="r7-card-header">Pote 1</div>{gerar_itens_html(dados_input["pote1"])}</div>
+        <div class="r7-card r7-pote"><div class="r7-card-header">Pote 2</div>{gerar_itens_html(dados_input["pote2"])}</div>
+        <div class="r7-card r7-pote"><div class="r7-card-header">Pote 3</div>{gerar_itens_html(dados_input["pote3"])}</div>
+        <div class="r7-card r7-pote"><div class="r7-card-header">Pote 4</div>{gerar_itens_html(dados_input["pote4"])}</div>
     </div>
 """
 
