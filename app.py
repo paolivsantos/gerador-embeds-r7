@@ -64,7 +64,7 @@ else:
     )
 
 st.sidebar.markdown("---")
-st.sidebar.info("Preencha os campos ao lado com os nomes das seleções ou times separados por vírgula. Ex: `Brasil, Espanha, EUA`")
+st.sidebar.info("Preencha os campos ao lado com os nomes das seleções ou times separados por vírgula. Ex: `Brasil, Espanha, Áustria ou El Salvador`")
 
 # --- ÁREA PRINCIPAL DE ENTRADA DE DADOS ---
 st.header(f"Parâmetros: {campeonato} - {fase}")
@@ -91,12 +91,12 @@ if campeonato == "Copa do Mundo Feminina" and "Fase de Grupos" in fase:
     with col2:
         dados_input["pote3"] = st.text_area(
             "Pote 3 (Sep. por vírgula)",
-            "Argentina, Coreia do Sul, Islândia, Portugal, Áustria, Irlanda, Escócia, Bélgica",
+            "Argentina, Coreia do Sul, Islândia, Portugal, Irlanda, Escócia, Bélgica, China",
             key="mundial_pote3"
         )
         dados_input["pote4"] = st.text_area(
             "Pote 4 (Sep. por vírgula)",
-            "China, Chile, Nigéria, África do Sul, Marrocos, Zâmbia, Jamaica, Costa Rica",
+            "Chile, Nigéria, Marrocos, Zâmbia, Jamaica, Costa Rica, Áustria ou El Salvador, Venezuela ou África do Sul, Haiti ou Gana",
             key="mundial_pote4"
         )
 
@@ -104,14 +104,14 @@ if campeonato == "Copa do Mundo Feminina" and "Fase de Grupos" in fase:
     st.caption("Grupos deixados em branco não aparecerão no HTML final.")
     grupos_mundial = ["A", "B", "C", "D", "E", "F", "G", "H"]
     exemplos_grupos_mundial = {
-        "A": "Brasil, Suíça, África do Sul, Costa Rica",
-        "B": "Espanha, Portugal, Nigéria, Jamaica",
-        "C": "Estados Unidos, Colômbia, Islândia, Zâmbia",
+        "A": "Brasil, Suíça, Irlanda, Áustria ou El Salvador",
+        "B": "Espanha, Portugal, Nigéria, Venezuela ou África do Sul",
+        "C": "Estados Unidos, Colômbia, Islândia, Haiti ou Gana",
         "D": "Alemanha, Dinamarca, Coreia do Sul, Marrocos",
-        "E": "Inglaterra, Itália, Escócia, África do Sul",
-        "F": "França, Países Baixos, Áustria, Chile",
-        "G": "Japão, Canadá, Bélgica, Argentina",
-        "H": "Suécia, Noruega, Irlanda, China"
+        "E": "Inglaterra, Itália, Escócia, Zâmbia",
+        "F": "França, Países Baixos, Bélgica, Chile",
+        "G": "Japão, Canadá, Argentina, Jamaica",
+        "H": "Suécia, Noruega, China, Costa Rica"
     }
     dados_input["grupos_mundial"] = {}
     cols_mundial = st.columns(4)
@@ -134,7 +134,7 @@ elif campeonato == "Copa do Mundo Feminina" and "Jogo Único" in fase:
     for i in range(1, qtd + 1):
         with chaves_cols[(i - 1) % len(chaves_cols)]:
             label_confronto = "Grande Final" if qtd == 1 else f"Confronto {i}"
-            val = st.text_input(f"{label_confronto} (Ex: Brasil, Espanha)", f"Seleção A{i}, Seleção B{i}", key=f"mundial_ju_{i}")
+            val = st.text_input(f"{label_confronto} (Ex: Brasil, Áustria ou El Salvador)", f"Seleção A{i}, Seleção B{i}", key=f"mundial_ju_{i}")
             dados_input["chaves_jogo_unico"].append((label_confronto, val))
 
 # ==========================================
@@ -288,11 +288,39 @@ elif "Semifinais" in fase:
 st.markdown("---")
 if st.button("🚀 Gerar Bloco HTML para o CMS", type="primary", use_container_width=True):
 
+    CONFRONTOS_REPESCAGEM = {
+        "áustria ou el salvador",
+        "venezuela ou áfrica do sul",
+        "haiti ou gana"
+    }
+
+    def eh_brasil(nome):
+        return nome.strip().lower() == "brasil" or nome.strip().lower().startswith("brasil ")
+
+    def eh_repescagem(nome):
+        normalizado = " ".join(nome.strip().lower().split())
+        if normalizado in CONFRONTOS_REPESCAGEM:
+            return True
+        return " ou " in normalizado and (normalizado.startswith("seleção") or normalizado.startswith("selecao"))
+
+    def formatar_span_time(nome):
+        limpo = nome.strip()
+        if eh_brasil(limpo):
+            return f'<span class="r7-time-txt r7-destaque-brasil">{limpo}</span>'
+        if eh_repescagem(limpo):
+            return f'<span class="r7-time-txt r7-destaque-repescagem">{limpo}<span class="r7-badge-repescagem">REPESCAGEM</span></span>'
+        return f'<span class="r7-time-txt">{limpo}</span>'
+
     def gerar_itens_html(texto_virgula):
         itens = [x.strip() for x in texto_virgula.split(",") if x.strip()]
         html_out = ""
         for idx, item in enumerate(itens):
-            html_out += f'<div class="r7-item-lista"><span class="r7-pos">{idx + 1}</span><span class="r7-time-txt">{item}</span></div>\n'
+            classe_linha = "r7-item-lista"
+            if eh_brasil(item):
+                classe_linha += " r7-linha-brasil"
+            elif eh_repescagem(item):
+                classe_linha += " r7-linha-repescagem"
+            html_out += f'<div class="{classe_linha}"><span class="r7-pos">{idx + 1}</span>{formatar_span_time(item)}</div>\n'
         return html_out
 
     titulo_campeonato = campeonato
@@ -350,8 +378,16 @@ if st.button("🚀 Gerar Bloco HTML para o CMS", type="primary", use_container_w
     #r7-sorteio-wrapper .r7-card-header {{ font-family: 'Oswald', sans-serif; text-align: center; padding: 10px; font-weight: bold; text-transform: uppercase; font-size: 1rem; }}
     #r7-sorteio-wrapper .r7-item-lista {{ display: flex; align-items: center; padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.9rem; }}
     #r7-sorteio-wrapper .r7-item-lista:last-child {{ border: none; }}
-    #r7-sorteio-wrapper .r7-pos {{ width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 0.75rem; margin-right: 10px; font-weight: bold; }}
+    #r7-sorteio-wrapper .r7-pos {{ width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 0.75rem; margin-right: 10px; font-weight: bold; flex-shrink: 0; }}
     #r7-sorteio-wrapper .r7-time-txt {{ font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; }}
+
+    #r7-sorteio-wrapper .r7-linha-brasil {{ background: rgba(250, 204, 21, 0.24); border-left: 3px solid #facc15; }}
+    #r7-sorteio-wrapper .r7-linha-brasil .r7-pos {{ background: #facc15; color: #000; border: 1px solid #facc15; }}
+    #r7-sorteio-wrapper .r7-destaque-brasil {{ color: #fde047; }}
+
+    #r7-sorteio-wrapper .r7-linha-repescagem {{ background: rgba(245, 158, 11, 0.14); border-left: 3px dashed #f59e0b; }}
+    #r7-sorteio-wrapper .r7-destaque-repescagem {{ color: #fcd34d; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }}
+    #r7-sorteio-wrapper .r7-badge-repescagem {{ font-size: 0.6rem; background: rgba(245, 158, 11, 0.25); color: #fbbf24; border: 1px solid #f59e0b; padding: 1px 5px; border-radius: 3px; letter-spacing: 0.6px; }}
 
     #r7-sorteio-wrapper .r7-card.r7-pote {{ border: 1px solid rgba(197, 160, 89, 0.3); }}
     #r7-sorteio-wrapper .r7-card.r7-pote .r7-card-header {{ background: linear-gradient(to right, #6e5221, #c5a059, #6e5221); color: #000; }}
@@ -413,7 +449,7 @@ if st.button("🚀 Gerar Bloco HTML para o CMS", type="primary", use_container_w
             html_gerado += f"""
         <div class="r7-card r7-confronto">
             <div class="r7-card-header">{label_confronto}</div>
-            <div class="r7-item-lista"><span class="r7-tag-jogo r7-unico">ÚNICO</span><span class="r7-time-txt">{t1}</span> <span class="r7-vs">X</span> <span class="r7-time-txt">{t2}</span></div>
+            <div class="r7-item-lista"><span class="r7-tag-jogo r7-unico">ÚNICO</span>{formatar_span_time(t1)} <span class="r7-vs">X</span> {formatar_span_time(t2)}</div>
         </div>
 """
         html_gerado += "    </div>\n"
@@ -443,7 +479,7 @@ if st.button("🚀 Gerar Bloco HTML para o CMS", type="primary", use_container_w
             html_gerado += f"""
         <div class="r7-card r7-confronto">
             <div class="r7-card-header">{label_confronto}</div>
-            <div class="r7-item-lista"><span class="r7-tag-jogo r7-unico">ÚNICO</span><span class="r7-time-txt">{t1}</span> <span class="r7-vs">X</span> <span class="r7-time-txt">{t2}</span></div>
+            <div class="r7-item-lista"><span class="r7-tag-jogo r7-unico">ÚNICO</span>{formatar_span_time(t1)} <span class="r7-vs">X</span> {formatar_span_time(t2)}</div>
         </div>
 """
         html_gerado += "    </div>\n"
@@ -521,8 +557,8 @@ if st.button("🚀 Gerar Bloco HTML para o CMS", type="primary", use_container_w
             html_gerado += f"""
         <div class="r7-card r7-confronto">
             <div class="r7-card-header">Chave {idx + 1}</div>
-            <div class="r7-item-lista"><span class="r7-tag-jogo r7-ida">IDA</span><span class="r7-time-txt">{t1}</span> <span class="r7-vs">X</span> <span class="r7-time-txt">{t2}</span></div>
-            <div class="r7-item-lista"><span class="r7-tag-jogo r7-volta">VOLTA</span><span class="r7-time-txt">{t2}</span> <span class="r7-vs">X</span> <span class="r7-time-txt">{t1}</span></div>
+            <div class="r7-item-lista"><span class="r7-tag-jogo r7-ida">IDA</span>{formatar_span_time(t1)} <span class="r7-vs">X</span> {formatar_span_time(t2)}</div>
+            <div class="r7-item-lista"><span class="r7-tag-jogo r7-volta">VOLTA</span>{formatar_span_time(t2)} <span class="r7-vs">X</span> {formatar_span_time(t1)}</div>
         </div>
 """
         html_gerado += "    </div>\n"
