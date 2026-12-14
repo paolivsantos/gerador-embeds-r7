@@ -325,4 +325,374 @@ with st.sidebar:
 secoes_ativas = st.session_state.rascunhos[tipo_pagina]["secoes"]
 
 # ---------------------------------------------------------
-# CON
+# CONTEÚDO PRINCIPAL
+# ---------------------------------------------------------
+st.subheader(f"Conteúdo: {tipo_pagina}")
+
+if not secoes_ativas:
+    st.info(f"Nenhuma seção adicionada para **{tipo_pagina}** ainda. Use os botões abaixo para começar.")
+
+html_secoes_geradas = ""
+
+if tipo_pagina != "F.A.Q.":
+    for i, secao in enumerate(secoes_ativas):
+        tipo_atual = secao.get('tipo', 'texto')
+        num_secao = i + 1
+        titulo_exibicao = secao['titulo'].strip() if secao['titulo'] else "Nova Seção"
+        
+        if tipo_atual == 'texto':
+            with st.expander(f"Seção {num_secao} [Texto/Lista]: {titulo_exibicao}", expanded=True):
+                col1, col2 = st.columns([4, 1])
+                with col1:
+                    novo_tit_sec = st.text_input(f"Título da Seção {num_secao}", value=secao['titulo'], key=f"tit_{tipo_pagina}_{i}")
+                    novo_cont_sec = st.text_area("Conteúdo", value=secao['conteudo'], key=f"cont_{tipo_pagina}_{i}", height=120)
+                    
+                    if novo_tit_sec != secao['titulo'] or novo_cont_sec != secao['conteudo']:
+                        secoes_ativas[i]['titulo'] = novo_tit_sec
+                        secoes_ativas[i]['conteudo'] = novo_cont_sec
+                        aplicar_e_sintonizar(st.session_state.rascunhos)
+                with col2:
+                    st.write("")
+                    st.write("")
+                    if st.button("🗑️ Remover", key=f"del_{tipo_pagina}_{i}"):
+                        secoes_ativas.pop(i)
+                        aplicar_e_sintonizar(st.session_state.rascunhos)
+                
+                t_sec = secoes_ativas[i]['titulo']
+                c_sec = converter_texto_para_html(secoes_ativas[i]['conteudo'])
+                
+                if t_sec:
+                    html_secoes_geradas += f"\n    <h3>{t_sec}</h3>"
+                if c_sec:
+                    html_secoes_geradas += f"\n    {c_sec}\n"
+
+        elif tipo_atual == 'tabela':
+            with st.expander(f"Seção {num_secao} [Tabela]: {titulo_exibicao}", expanded=True):
+                col1, col2 = st.columns([4, 1])
+                with col1:
+                    novo_ttab = st.text_input(f"Título da Tabela {num_secao}", value=secao['titulo'], key=f"ttab_{tipo_pagina}_{i}")
+                    novo_cab = st.text_input("Cabeçalho da Tabela (separado por vírgula)", value=secao.get('cabecalho', ''), key=f"cab_{tipo_pagina}_{i}")
+                    novo_lin = st.text_area("Linhas da Tabela (cada linha em uma quebra, use a 1ª vírgula para separar colunas)", value=secao.get('linhas', ''), key=f"lin_{tipo_pagina}_{i}", height=100)
+                    
+                    if novo_ttab != secao['titulo'] or novo_cab != secao.get('cabecalho', '') or novo_lin != secao.get('linhas', ''):
+                        secoes_ativas[i]['titulo'] = novo_ttab
+                        secoes_ativas[i]['cabecalho'] = novo_cab
+                        secoes_ativas[i]['linhas'] = novo_lin
+                        aplicar_e_sintonizar(st.session_state.rascunhos)
+                with col2:
+                    st.write("")
+                    st.write("")
+                    if st.button("🗑️ Remover", key=f"del_{tipo_pagina}_{i}"):
+                        secoes_ativas.pop(i)
+                        aplicar_e_sintonizar(st.session_state.rascunhos)
+                
+                t_tab = secoes_ativas[i]['titulo']
+                cab_raw = secoes_ativas[i]['cabecalho']
+                cab_tab = [c.strip() for c in cab_raw.split(',', 1)] if cab_raw else []
+
+                linhas_raw = secoes_ativas[i]['linhas'].split('\n') if secoes_ativas[i]['linhas'] else []
+                
+                html_tabela = ""
+                if cab_tab or linhas_raw:
+                    html_tabela += '\n    <div class="table-container">\n        <table style="width:100%; border-collapse: collapse; border: 1px solid #ddd;">'
+                    if cab_tab:
+                        html_tabela += '\n            <thead>\n                <tr style="background-color: #5c4a76; color: #ffffff;">'
+                        for th in cab_tab:
+                            html_tabela += f'\n                    <th style="border: 1px solid #ddd; padding: 8px; text-align: left; color: #ffffff;">{th}</th>'
+                        html_tabela += '\n                </tr>\n            </thead>'
+                    
+                    html_tabela += '\n            <tbody>'
+                    for l in linhas_raw:
+                        if l.strip():
+                            colunas = [c.strip() for c in l.split(',', 1)]
+                            html_tabela += '\n                <tr>'
+                            for td in colunas:
+                                html_tabela += f'\n                    <td style="border: 1px solid #ddd; padding: 8px;">{td}</td>'
+                            html_tabela += '\n                </tr>'
+                    html_tabela += '\n            </tbody>\n        </table>\n    </div>\n'
+
+                if t_tab:
+                    html_secoes_geradas += f"\n    <h3>{t_tab}</h3>"
+                html_secoes_geradas += html_tabela
+
+else:
+    html_faq_gerado = ""
+    for i, cat in enumerate(secoes_ativas):
+        cat_id = cat.get('_id', f"cat_{i}")
+        cat_nome_atual = cat.get('nome_categoria', '')
+        with st.expander(f"📂 Categoria: {cat_nome_atual.strip() or f'Categoria {i+1}'}", expanded=True):
+            col1, col2 = st.columns([4, 1])
+            with col1:
+                cat_nome_input = st.text_input(f"Nome da Categoria {i+1}", value=cat_nome_atual, key=f"cat_nome_{cat_id}")
+                if cat_nome_input != cat_nome_atual:
+                    secoes_ativas[i]['nome_categoria'] = cat_nome_input
+                    aplicar_e_sintonizar(st.session_state.rascunhos)
+            with col2:
+                st.write("")
+                if st.button("🗑️ Remover Categoria", key=f"del_cat_{cat_id}"):
+                    secoes_ativas.pop(i)
+                    aplicar_e_sintonizar(st.session_state.rascunhos)
+
+            st.markdown("##### Perguntas desta Categoria")
+            if 'perguntas' not in secoes_ativas[i]:
+                secoes_ativas[i]['perguntas'] = []
+            
+            perguntas_cat = secoes_ativas[i]['perguntas']
+            pergunta_para_remover = None
+
+            for p_idx, pergunta_obj in enumerate(perguntas_cat):
+                p_id = pergunta_obj.get('_id', f"p_{p_idx}")
+                cols_p = st.columns([10, 1])
+                with cols_p[0]:
+                    p_val = pergunta_obj.get('pergunta', '')
+                    r_val = pergunta_obj.get('resposta', '')
+                    
+                    p_input = st.text_input(f"Pergunta {p_idx+1}", value=p_val, key=f"p_{cat_id}_{p_id}")
+                    r_input = st.text_area(f"Resposta {p_idx+1}", value=r_val, key=f"r_{cat_id}_{p_id}", height=80)
+                    
+                    if p_input != p_val or r_input != r_val:
+                        perguntas_cat[p_idx]['pergunta'] = p_input
+                        perguntas_cat[p_idx]['resposta'] = r_input
+                        aplicar_e_sintonizar(st.session_state.rascunhos)
+                with cols_p[1]:
+                    st.write("")
+                    st.write("")
+                    if st.button("❌", key=f"del_p_{cat_id}_{p_id}", help="Remover pergunta"):
+                        pergunta_para_remover = p_idx
+                st.divider()
+
+            if pergunta_para_remover is not None:
+                removida = perguntas_cat.pop(pergunta_para_remover)
+                rem_id = removida.get('_id')
+                if rem_id:
+                    st.session_state.pop(f"p_{cat_id}_{rem_id}", None)
+                    st.session_state.pop(f"r_{cat_id}_{rem_id}", None)
+                aplicar_e_sintonizar(st.session_state.rascunhos)
+
+            if st.button(f"➕ Adicionar Pergunta em '{cat_nome_input or f'Categoria {i+1}'}'", key=f"add_p_btn_{cat_id}"):
+                perguntas_cat.append({'_id': uuid.uuid4().hex[:8], 'pergunta': '', 'resposta': ''})
+                aplicar_e_sintonizar(st.session_state.rascunhos)
+
+        if cat_nome_atual.strip():
+            html_faq_gerado += f"""
+    <div class="faq-category-wrapper">
+        <details class="faq-category-accordion">
+            <summary class="faq-category-title">{cat_nome_atual}</summary>
+            <div class="faq-items-box">
+                <div class="faq-items-container">"""
+            
+            for p_obj in perguntas_cat:
+                p_text = p_obj.get('pergunta', '').strip()
+                r_text = converter_texto_para_html(p_obj.get('resposta', ''))
+                if p_text:
+                    html_faq_gerado += f"""
+                    <details class="faq-item-accordion">
+                        <summary class="faq-question">{p_text}</summary>
+                        <div class="faq-answer">{r_text}</div>
+                    </details>"""
+            
+            html_faq_gerado += """
+                </div>
+            </div>
+        </details>
+    </div>"""
+
+    html_secoes_geradas = html_faq_gerado
+
+st.divider()
+if tipo_pagina != "F.A.Q.":
+    col_bot1, col_bot2 = st.columns(2)
+    with col_bot1:
+        if st.button("➕ Adicionar Seção de Texto/Lista", use_container_width=True):
+            secoes_ativas.append({'tipo': 'texto', 'titulo': '', 'conteudo': ''})
+            aplicar_e_sintonizar(st.session_state.rascunhos)
+    with col_bot2:
+        if st.button("📊 Adicionar Tabela", use_container_width=True):
+            secoes_ativas.append({'tipo': 'tabela', 'titulo': '', 'cabecalho': '', 'linhas': ''})
+            aplicar_e_sintonizar(st.session_state.rascunhos)
+else:
+    if st.button("➕ Adicionar Nova Categoria de FAQ", use_container_width=True):
+        secoes_ativas.append({'_id': uuid.uuid4().hex[:8], 'tipo': 'categoria_faq', 'nome_categoria': '', 'perguntas': []})
+        aplicar_e_sintonizar(st.session_state.rascunhos)
+
+# ---------------------------------------------------------
+# MONTAGEM DO HTML COMPLETO
+# ---------------------------------------------------------
+html_gerado = f"""<!DOCTYPE html>
+<html data-theme="dark" lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, user-scalable=no">
+    <title>RecordPlus | Vídeos, rádios, podcasts para você curtir como quiser.</title>
+    <link id="icon" rel="icon" type="image/png" href="https://media.r7.com/r7/media/recordplus/images/faviconrecordplus.ico">
+    <link href="https://media.r7.com/r7/media/recordplus/css/all.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://media.r7.com/r7/media/recordplus/css/theme.css">
+    <link rel="stylesheet" href="https://media.r7.com/r7/media/recordplus/css/styles.css">
+    <link rel="stylesheet" href="https://media.r7.com/r7/media/recordplus/css/help.css">
+    <link rel="stylesheet" href="https://media.r7.com/r7/media/recordplus/css/Header.css">
+    <link rel="stylesheet" href="https://media.r7.com/r7/media/recordplus/css/footer.css">
+    <style>
+        table {{ width: 100%; border-collapse: collapse; margin-bottom: 20px; }}
+        th, td {{ border: 1px solid #ccc; padding: 10px; text-align: left; }}
+        th {{ background-color: #5c4a76; color: #ffffff; }}
+        
+        .bottom-footer, .bottom-footer .list-footer {{
+            text-align: center !important;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+        }}
+        .bottom-footer .list-footer {{
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }}
+        .bottom-footer .list-footer li {{
+            display: inline-flex;
+            align-items: center;
+        }}
+        .bottom-footer .list-footer li a {{
+            padding: 0 8px;
+        }}
+        .bottom-footer .list-footer li span {{
+            padding: 0 2px;
+            opacity: 0.7;
+        }}
+        
+        .faq-category-wrapper {{ margin-bottom: 16px; }}
+        
+        details.faq-category-accordion summary::-webkit-details-marker,
+        details.faq-item-accordion summary::-webkit-details-marker {{ display: none; }}
+        details.faq-category-accordion > summary,
+        details.faq-item-accordion > summary {{ list-style: none; }}
+
+        .faq-category-accordion > summary.faq-category-title {{
+            font-size: 20px;
+            font-weight: 700;
+            padding: 12px 24px 12px 0;
+            cursor: pointer;
+            position: relative;
+        }}
+        .faq-category-accordion > summary.faq-category-title::after {{
+            content: '';
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%) rotate(0deg);
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-top: 6px solid currentColor;
+            transition: transform 0.3s ease;
+        }}
+        .faq-category-accordion[open] > summary.faq-category-title::after {{
+            transform: translateY(-50%) rotate(180deg);
+        }}
+
+        .faq-items-box {{
+            background-color: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 12px;
+            margin-top: 8px;
+            margin-bottom: 12px;
+        }}
+
+        details.faq-item-accordion {{
+            margin-bottom: 8px;
+            border-radius: 6px;
+            background-color: rgba(255, 255, 255, 0.04);
+        }}
+        details.faq-item-accordion:last-child {{
+            margin-bottom: 0;
+        }}
+        summary.faq-question {{
+            font-size: 16px;
+            font-weight: 600;
+            padding: 12px 40px 12px 16px;
+            cursor: pointer;
+            position: relative;
+        }}
+        summary.faq-question::after {{
+            content: '';
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%) rotate(0deg);
+            width: 0;
+            height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 5px solid currentColor;
+            transition: transform 0.3s ease;
+        }}
+        details.faq-item-accordion[open] > summary.faq-question::after {{
+            transform: translateY(-50%) rotate(180deg);
+        }}
+
+        .faq-answer {{
+            font-size: 16px;
+            padding: 0 16px 14px 16px;
+            line-height: 1.6;
+        }}
+        .faq-answer a {{
+            color: inherit;
+            text-decoration: underline;
+        }}
+    </style>
+</head>
+<body>
+    <div id="modal_container"></div>
+    <div class="menu-overlay"></div>
+    
+    <div class="header">
+        <div class="menu-left-wrapper">
+            <a href="https://www.recordplus.com/" target="_blank">
+                <img alt="Play PLUS" class="img-header" src="https://media.r7.com/r7/media/recordplus/images/im_logo_recordplus.png">
+            </a>
+        </div>
+    </div>
+
+    <div class="container-help mt-100">
+        <h1 class="home-section-termos-title">{titulo_principal}</h1>
+        <span class="category-line-termos line-termos"></span>
+        {html_secoes_geradas}
+    </div>
+
+    <footer data-theme="light">
+        <div class="bottom-footer">
+            <ul class="list-footer">
+                <li><a href="https://descubra.recordplus.com/contratoassinatura/" target="_blank">Contrato de Assinatura</a><span>|</span></li>
+                <li><a href="https://descubra.recordplus.com/faq/" target="_blank">FAQ</a><span>|</span></li>
+                <li><a href="https://descubra.recordplus.com/politica/" target="_blank">Privacidade</a><span>|</span></li>
+                <li><a href="https://descubra.recordplus.com/termosdeuso/" target="_blank">Termos de Uso</a></li>
+            </ul>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {{
+            const itemAccordions = document.querySelectorAll('details.faq-item-accordion');
+            itemAccordions.forEach((item) => {{
+                item.addEventListener('toggle', (e) => {{
+                    if (item.open) {{
+                        itemAccordions.forEach((other) => {{
+                            if (other !== item && other.open) {{
+                                other.open = false;
+                            }}
+                        }});
+                    }}
+                }});
+            }});
+        }});
+    </script>
+</body>
+</html>"""
+
+st.divider()
+if st.button("🚀 Gerar Código HTML", type="primary", use_container_width=True):
+    st.success("HTML gerado com sucesso!")
+    st.subheader("Código HTML final para cópia:")
+    st.code(html_gerado, language="html")
