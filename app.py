@@ -2,7 +2,6 @@ import streamlit as st
 import re
 import json
 import base64
-import uuid
 import requests
 from html.parser import HTMLParser
 
@@ -28,7 +27,7 @@ st.write("Crie e ajuste o conteúdo da página estruturando seções, listas, ta
 def carregar_do_github():
     if not GITHUB_TOKEN or not GITHUB_REPO:
         return None, None
-    
+
     url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{ARQUIVO_JSON_GITHUB}?ref={GITHUB_BRANCH}"
     headers = {
         "Authorization": f"Bearer {GITHUB_TOKEN}",
@@ -51,19 +50,19 @@ def salvar_no_github(dados_dict):
     if not GITHUB_TOKEN or not GITHUB_REPO:
         st.error("Credenciais do GitHub não configuradas.")
         return False
-    
+
     url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{ARQUIVO_JSON_GITHUB}"
     headers = {
         "Authorization": f"Bearer {GITHUB_TOKEN}",
         "Accept": "application/vnd.github+json",
         "Content-Type": "application/json"
     }
-    
+
     _, sha_atual = carregar_do_github()
-    
+
     json_str = json.dumps(dados_dict, ensure_ascii=False, indent=4)
     content_encoded = base64.b64encode(json_str.encode("utf-8")).decode("utf-8")
-    
+
     payload = {
         "message": "Atualização automática de rascunhos via Gerador RecordPlus [skip ci]",
         "content": content_encoded,
@@ -71,7 +70,7 @@ def salvar_no_github(dados_dict):
     }
     if sha_atual:
         payload["sha"] = sha_atual
-        
+
     try:
         response = requests.put(url, headers=headers, json=payload)
         if response.status_code in [200, 201]:
@@ -93,16 +92,6 @@ def aplicar_e_sintonizar(novo_dict):
         st.toast("Alteração salva e sincronizada no GitHub com sucesso!", icon="🚀")
     st.rerun()
 
-def garantir_ids_faq(rascunhos_dict):
-    """Garante que categorias e perguntas do F.A.Q. tenham IDs estáveis para keys do Streamlit"""
-    faq_data = rascunhos_dict.get("F.A.Q.", {})
-    for cat in faq_data.get("secoes", []):
-        if "_id" not in cat:
-            cat["_id"] = uuid.uuid4().hex[:8]
-        for p in cat.get("perguntas", []):
-            if "_id" not in p:
-                p["_id"] = uuid.uuid4().hex[:8]
-
 # ---------------------------------------------------------
 # INICIALIZAÇÃO DO ESTADO GLOBAL
 # ---------------------------------------------------------
@@ -117,12 +106,12 @@ if 'rascunhos' not in st.session_state:
             "Contrato de Assinatura": {"titulo": "Contrato de Assinatura RecordPlus", "secoes": []},
             "F.A.Q.": {"titulo": "F.A.Q.", "secoes": []}
         }
-    garantir_ids_faq(st.session_state.rascunhos)
-else:
-    garantir_ids_faq(st.session_state.rascunhos)
 
 if 'status_salvamento' not in st.session_state:
     st.session_state.status_salvamento = "Sincronizado com a nuvem ☁️"
+
+if 'faq_versao' not in st.session_state:
+    st.session_state.faq_versao = {}
 
 # ---------------------------------------------------------
 # PARSER PARA IMPORTAR HTML EXISTENTE
@@ -188,7 +177,7 @@ def importar_html_para_estado(html_str):
     parser = HTMLSecaoParser()
     parser.feed(html_str)
     parser.fechar()
-    
+
     titulo = parser.titulo_principal.strip() if parser.titulo_principal else "Documento RecordPlus"
     secoes = parser.secoes if parser.secoes else []
     return titulo, secoes
@@ -196,17 +185,10 @@ def importar_html_para_estado(html_str):
 # ---------------------------------------------------------
 # FUNÇÃO DE CONVERSÃO DE TEXTO
 # ---------------------------------------------------------
-def formatar_markdown_para_html(texto):
-    texto = re.sub(r'\[(.*?)\]\((.*?)\)', r'<a href="\2" target="_blank">\1</a>', texto)
-    texto = re.sub(r'\*\*(.*?)\*\*', r'<b>\1</b>', texto)
-    texto = re.sub(r'(?<!\w)_(.+?_)(?!\w)', r'<u>\1</u>', texto)
-    texto = re.sub(r'\*(.*?)\*', r'<i>\1</i>', texto)
-    return texto
-
 def converter_texto_para_html(texto):
     if not texto:
         return ""
-    
+
     linhas = texto.split('\n')
     html_linhas = []
     nivel_lista = 0
@@ -218,7 +200,11 @@ def converter_texto_para_html(texto):
         is_item = linha_strip.startswith('- ') or linha_strip.startswith('* ')
 
         if is_item:
-            item_texto = formatar_markdown_para_html(linha_strip[2:])
+            item_texto = linha_strip[2:]
+            item_texto = re.sub(r'\[(.*?)\]\((.*?)\)', r'<a href="\2" target="_blank">\1</a>', item_texto)
+            item_texto = re.sub(r'\*\*(.*?)\*\*', r'<b>\1</b>', item_texto)
+            item_texto = re.sub(r'(?<!\w)_(.+?_)(?!\w)', r'<u>\1</u>', item_texto)
+            item_texto = re.sub(r'\*(.*?)\*', r'<i>\1</i>', item_texto)
 
             if espacos_liderantes >= 2:
                 if nivel_lista == 1:
@@ -248,7 +234,11 @@ def converter_texto_para_html(texto):
         if not linha_strip:
             continue
 
-        linha_fmt = formatar_markdown_para_html(linha)
+        linha_fmt = re.sub(r'\[(.*?)\]\((.*?)\)', r'<a href="\2" target="_blank">\1</a>', linha)
+        linha_fmt = re.sub(r'\*\*(.*?)\*\*', r'<b>\1</b>', linha_fmt)
+        linha_fmt = re.sub(r'(?<!\w)_(.+?_)(?!\w)', r'<u>\1</u>', linha_fmt)
+        linha_fmt = re.sub(r'\*(.*?)\*', r'<i>\1</i>', linha_fmt)
+
         html_linhas.append(f'<p>{linha_fmt}</p>')
 
     if nivel_lista > 0:
@@ -264,7 +254,7 @@ def converter_texto_para_html(texto):
 # ---------------------------------------------------------
 with st.sidebar:
     st.header("Configurações")
-    
+
     st.info("☁️ Sincronizado automaticamente com o GitHub!")
 
     tipo_pagina = st.selectbox(
@@ -272,19 +262,19 @@ with st.sidebar:
         ["Aviso de Privacidade", "Termos de Uso", "Contrato de Assinatura", "F.A.Q."],
         key="unique_tipo_pagina_selectbox"
     )
-    
+
     dados_atuais = st.session_state.rascunhos[tipo_pagina]
 
     titulo_principal = st.text_input(
-        "Título Principal da Página", 
-        value=dados_atuais["titulo"], 
+        "Título Principal da Página",
+        value=dados_atuais["titulo"],
         key=f"tit_principal_{tipo_pagina}"
     )
-    
+
     if titulo_principal != dados_atuais["titulo"]:
         st.session_state.rascunhos[tipo_pagina]["titulo"] = titulo_principal
         aplicar_e_sintonizar(st.session_state.rascunhos)
-    
+
     st.divider()
 
     json_str = json.dumps(st.session_state.rascunhos, ensure_ascii=False, indent=4)
@@ -297,7 +287,7 @@ with st.sidebar:
     )
 
     st.divider()
-    
+
     if tipo_pagina != "F.A.Q.":
         with st.expander("📥 Importar HTML Existente"):
             html_importado_input = st.text_area("Cole o código HTML anterior aqui", key=f"imp_{tipo_pagina}", height=100)
@@ -312,7 +302,7 @@ with st.sidebar:
                     st.warning("Cole o HTML no campo acima.")
 
     st.divider()
-    
+
     with st.expander("💡 Guia Rápido de Formatação", expanded=True):
         st.markdown("""
 - **Negrito**: `**texto**`
@@ -339,14 +329,14 @@ if tipo_pagina != "F.A.Q.":
         tipo_atual = secao.get('tipo', 'texto')
         num_secao = i + 1
         titulo_exibicao = secao['titulo'].strip() if secao['titulo'] else "Nova Seção"
-        
+
         if tipo_atual == 'texto':
             with st.expander(f"Seção {num_secao} [Texto/Lista]: {titulo_exibicao}", expanded=True):
                 col1, col2 = st.columns([4, 1])
                 with col1:
                     novo_tit_sec = st.text_input(f"Título da Seção {num_secao}", value=secao['titulo'], key=f"tit_{tipo_pagina}_{i}")
                     novo_cont_sec = st.text_area("Conteúdo", value=secao['conteudo'], key=f"cont_{tipo_pagina}_{i}", height=120)
-                    
+
                     if novo_tit_sec != secao['titulo'] or novo_cont_sec != secao['conteudo']:
                         secoes_ativas[i]['titulo'] = novo_tit_sec
                         secoes_ativas[i]['conteudo'] = novo_cont_sec
@@ -357,10 +347,10 @@ if tipo_pagina != "F.A.Q.":
                     if st.button("🗑️ Remover", key=f"del_{tipo_pagina}_{i}"):
                         secoes_ativas.pop(i)
                         aplicar_e_sintonizar(st.session_state.rascunhos)
-                
+
                 t_sec = secoes_ativas[i]['titulo']
                 c_sec = converter_texto_para_html(secoes_ativas[i]['conteudo'])
-                
+
                 if t_sec:
                     html_secoes_geradas += f"\n    <h3>{t_sec}</h3>"
                 if c_sec:
@@ -373,7 +363,7 @@ if tipo_pagina != "F.A.Q.":
                     novo_ttab = st.text_input(f"Título da Tabela {num_secao}", value=secao['titulo'], key=f"ttab_{tipo_pagina}_{i}")
                     novo_cab = st.text_input("Cabeçalho da Tabela (separado por vírgula)", value=secao.get('cabecalho', ''), key=f"cab_{tipo_pagina}_{i}")
                     novo_lin = st.text_area("Linhas da Tabela (cada linha em uma quebra, use a 1ª vírgula para separar colunas)", value=secao.get('linhas', ''), key=f"lin_{tipo_pagina}_{i}", height=100)
-                    
+
                     if novo_ttab != secao['titulo'] or novo_cab != secao.get('cabecalho', '') or novo_lin != secao.get('linhas', ''):
                         secoes_ativas[i]['titulo'] = novo_ttab
                         secoes_ativas[i]['cabecalho'] = novo_cab
@@ -385,13 +375,13 @@ if tipo_pagina != "F.A.Q.":
                     if st.button("🗑️ Remover", key=f"del_{tipo_pagina}_{i}"):
                         secoes_ativas.pop(i)
                         aplicar_e_sintonizar(st.session_state.rascunhos)
-                
+
                 t_tab = secoes_ativas[i]['titulo']
                 cab_raw = secoes_ativas[i]['cabecalho']
                 cab_tab = [c.strip() for c in cab_raw.split(',', 1)] if cab_raw else []
 
                 linhas_raw = secoes_ativas[i]['linhas'].split('\n') if secoes_ativas[i]['linhas'] else []
-                
+
                 html_tabela = ""
                 if cab_tab or linhas_raw:
                     html_tabela += '\n    <div class="table-container">\n        <table style="width:100%; border-collapse: collapse; border: 1px solid #ddd;">'
@@ -400,7 +390,7 @@ if tipo_pagina != "F.A.Q.":
                         for th in cab_tab:
                             html_tabela += f'\n                    <th style="border: 1px solid #ddd; padding: 8px; text-align: left; color: #ffffff;">{th}</th>'
                         html_tabela += '\n                </tr>\n            </thead>'
-                    
+
                     html_tabela += '\n            <tbody>'
                     for l in linhas_raw:
                         if l.strip():
@@ -418,38 +408,36 @@ if tipo_pagina != "F.A.Q.":
 else:
     html_faq_gerado = ""
     for i, cat in enumerate(secoes_ativas):
-        cat_id = cat.get('_id', f"cat_{i}")
         cat_nome_atual = cat.get('nome_categoria', '')
+        ver_cat = st.session_state.faq_versao.get(i, 0)
         with st.expander(f"📂 Categoria: {cat_nome_atual.strip() or f'Categoria {i+1}'}", expanded=True):
             col1, col2 = st.columns([4, 1])
             with col1:
-                cat_nome_input = st.text_input(f"Nome da Categoria {i+1}", value=cat_nome_atual, key=f"cat_nome_{cat_id}")
+                cat_nome_input = st.text_input(f"Nome da Categoria {i+1}", value=cat_nome_atual, key=f"cat_nome_{tipo_pagina}_{i}")
                 if cat_nome_input != cat_nome_atual:
                     secoes_ativas[i]['nome_categoria'] = cat_nome_input
                     aplicar_e_sintonizar(st.session_state.rascunhos)
             with col2:
                 st.write("")
-                if st.button("🗑️ Remover Categoria", key=f"del_cat_{cat_id}"):
+                if st.button("🗑️ Remover Categoria", key=f"del_cat_{tipo_pagina}_{i}"):
                     secoes_ativas.pop(i)
                     aplicar_e_sintonizar(st.session_state.rascunhos)
 
             st.markdown("##### Perguntas desta Categoria")
             if 'perguntas' not in secoes_ativas[i]:
                 secoes_ativas[i]['perguntas'] = []
-            
+
             perguntas_cat = secoes_ativas[i]['perguntas']
-            pergunta_para_remover = None
 
             for p_idx, pergunta_obj in enumerate(perguntas_cat):
-                p_id = pergunta_obj.get('_id', f"p_{p_idx}")
                 cols_p = st.columns([10, 1])
                 with cols_p[0]:
                     p_val = pergunta_obj.get('pergunta', '')
                     r_val = pergunta_obj.get('resposta', '')
-                    
-                    p_input = st.text_input(f"Pergunta {p_idx+1}", value=p_val, key=f"p_{cat_id}_{p_id}")
-                    r_input = st.text_area(f"Resposta {p_idx+1}", value=r_val, key=f"r_{cat_id}_{p_id}", height=80)
-                    
+
+                    p_input = st.text_input(f"Pergunta {p_idx+1}", value=p_val, key=f"p_{tipo_pagina}_{i}_{ver_cat}_{p_idx}")
+                    r_input = st.text_area(f"Resposta {p_idx+1}", value=r_val, key=f"r_{tipo_pagina}_{i}_{ver_cat}_{p_idx}", height=80)
+
                     if p_input != p_val or r_input != r_val:
                         perguntas_cat[p_idx]['pergunta'] = p_input
                         perguntas_cat[p_idx]['resposta'] = r_input
@@ -457,20 +445,17 @@ else:
                 with cols_p[1]:
                     st.write("")
                     st.write("")
-                    if st.button("❌", key=f"del_p_{cat_id}_{p_id}", help="Remover pergunta"):
-                        pergunta_para_remover = p_idx
+                    if st.button("❌", key=f"del_p_{tipo_pagina}_{i}_{ver_cat}_{p_idx}", help="Remover pergunta"):
+                        for k_idx in range(len(perguntas_cat)):
+                            st.session_state.pop(f"p_{tipo_pagina}_{i}_{ver_cat}_{k_idx}", None)
+                            st.session_state.pop(f"r_{tipo_pagina}_{i}_{ver_cat}_{k_idx}", None)
+                        perguntas_cat.pop(p_idx)
+                        st.session_state.faq_versao[i] = ver_cat + 1
+                        aplicar_e_sintonizar(st.session_state.rascunhos)
                 st.divider()
 
-            if pergunta_para_remover is not None:
-                removida = perguntas_cat.pop(pergunta_para_remover)
-                rem_id = removida.get('_id')
-                if rem_id:
-                    st.session_state.pop(f"p_{cat_id}_{rem_id}", None)
-                    st.session_state.pop(f"r_{cat_id}_{rem_id}", None)
-                aplicar_e_sintonizar(st.session_state.rascunhos)
-
-            if st.button(f"➕ Adicionar Pergunta em '{cat_nome_input or f'Categoria {i+1}'}'", key=f"add_p_btn_{cat_id}"):
-                perguntas_cat.append({'_id': uuid.uuid4().hex[:8], 'pergunta': '', 'resposta': ''})
+            if st.button(f"➕ Adicionar Pergunta em '{cat_nome_input or f'Categoria {i+1}'}'", key=f"add_p_btn_{tipo_pagina}_{i}"):
+                perguntas_cat.append({'pergunta': '', 'resposta': ''})
                 aplicar_e_sintonizar(st.session_state.rascunhos)
 
         if cat_nome_atual.strip():
@@ -480,7 +465,7 @@ else:
             <summary class="faq-category-title">{cat_nome_atual}</summary>
             <div class="faq-items-box">
                 <div class="faq-items-container">"""
-            
+
             for p_obj in perguntas_cat:
                 p_text = p_obj.get('pergunta', '').strip()
                 r_text = converter_texto_para_html(p_obj.get('resposta', ''))
@@ -490,7 +475,7 @@ else:
                         <summary class="faq-question">{p_text}</summary>
                         <div class="faq-answer">{r_text}</div>
                     </details>"""
-            
+
             html_faq_gerado += """
                 </div>
             </div>
@@ -512,7 +497,7 @@ if tipo_pagina != "F.A.Q.":
             aplicar_e_sintonizar(st.session_state.rascunhos)
 else:
     if st.button("➕ Adicionar Nova Categoria de FAQ", use_container_width=True):
-        secoes_ativas.append({'_id': uuid.uuid4().hex[:8], 'tipo': 'categoria_faq', 'nome_categoria': '', 'perguntas': []})
+        secoes_ativas.append({'tipo': 'categoria_faq', 'nome_categoria': '', 'perguntas': []})
         aplicar_e_sintonizar(st.session_state.rascunhos)
 
 # ---------------------------------------------------------
@@ -535,7 +520,7 @@ html_gerado = f"""<!DOCTYPE html>
         table {{ width: 100%; border-collapse: collapse; margin-bottom: 20px; }}
         th, td {{ border: 1px solid #ccc; padding: 10px; text-align: left; }}
         th {{ background-color: #5c4a76; color: #ffffff; }}
-        
+
         .bottom-footer, .bottom-footer .list-footer {{
             text-align: center !important;
             display: flex;
@@ -559,9 +544,9 @@ html_gerado = f"""<!DOCTYPE html>
             padding: 0 2px;
             opacity: 0.7;
         }}
-        
+
         .faq-category-wrapper {{ margin-bottom: 16px; }}
-        
+
         details.faq-category-accordion summary::-webkit-details-marker,
         details.faq-item-accordion summary::-webkit-details-marker {{ display: none; }}
         details.faq-category-accordion > summary,
@@ -646,7 +631,7 @@ html_gerado = f"""<!DOCTYPE html>
 <body>
     <div id="modal_container"></div>
     <div class="menu-overlay"></div>
-    
+
     <div class="header">
         <div class="menu-left-wrapper">
             <a href="https://www.recordplus.com/" target="_blank">
