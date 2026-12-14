@@ -234,4 +234,95 @@ def converter_texto_para_html(texto):
                     nivel_lista = 1
                 elif nivel_lista == 0:
                     html_linhas.append('<ul>')
-                    nivel_lista =
+                    nivel_lista = 1
+                html_linhas.append(f'    <li>{item_texto}</li>')
+            continue
+        else:
+            if nivel_lista > 0:
+                if nivel_lista == 2:
+                    html_linhas.append('</ul></ul>')
+                else:
+                    html_linhas.append('</ul>')
+                nivel_lista = 0
+
+        if not linha_strip:
+            continue
+
+        linha_fmt = formatar_markdown_para_html(linha)
+        html_linhas.append(f'<p>{linha_fmt}</p>')
+
+    if nivel_lista > 0:
+        if nivel_lista == 2:
+            html_linhas.append('</ul></ul>')
+        else:
+            html_linhas.append('</ul>')
+
+    return '\n'.join(html_linhas)
+
+# ---------------------------------------------------------
+# BARRA LATERAL
+# ---------------------------------------------------------
+with st.sidebar:
+    st.header("Configurações")
+    
+    st.info("☁️ Sincronizado automaticamente com o GitHub!")
+
+    tipo_pagina = st.selectbox(
+        "Selecione o Modelo de Página",
+        ["Aviso de Privacidade", "Termos de Uso", "Contrato de Assinatura", "F.A.Q."],
+        key="unique_tipo_pagina_selectbox"
+    )
+    
+    dados_atuais = st.session_state.rascunhos[tipo_pagina]
+
+    titulo_principal = st.text_input(
+        "Título Principal da Página", 
+        value=dados_atuais["titulo"], 
+        key=f"tit_principal_{tipo_pagina}"
+    )
+    
+    if titulo_principal != dados_atuais["titulo"]:
+        st.session_state.rascunhos[tipo_pagina]["titulo"] = titulo_principal
+        aplicar_e_sintonizar(st.session_state.rascunhos)
+    
+    st.divider()
+
+    json_str = json.dumps(st.session_state.rascunhos, ensure_ascii=False, indent=4)
+    st.download_button(
+        label="📥 Baixar Backup JSON",
+        data=json_str,
+        file_name="rascunhos_recordplus.json",
+        mime="application/json",
+        use_container_width=True,
+    )
+
+    st.divider()
+    
+    if tipo_pagina != "F.A.Q.":
+        with st.expander("📥 Importar HTML Existente"):
+            html_importado_input = st.text_area("Cole o código HTML anterior aqui", key=f"imp_{tipo_pagina}", height=100)
+            if st.button("Carregar Dados do HTML", key=f"btn_imp_{tipo_pagina}", use_container_width=True):
+                if html_importado_input:
+                    novo_tit, novas_sec = importar_html_para_estado(html_importado_input)
+                    st.session_state.rascunhos[tipo_pagina]["titulo"] = novo_tit
+                    if novas_sec:
+                        st.session_state.rascunhos[tipo_pagina]["secoes"] = novas_sec
+                    aplicar_e_sintonizar(st.session_state.rascunhos)
+                else:
+                    st.warning("Cole o HTML no campo acima.")
+
+    st.divider()
+    
+    with st.expander("💡 Guia Rápido de Formatação", expanded=True):
+        st.markdown("""
+- **Negrito**: `**texto**`
+- **Itálico**: `*texto*`
+- **Sublinhado**: `_texto_`
+- **Links**: `[Texto do Link](url)`
+- **Listas**: Inicie com `- ` ou `* ` (**com espaço**).
+        """)
+
+secoes_ativas = st.session_state.rascunhos[tipo_pagina]["secoes"]
+
+# ---------------------------------------------------------
+# CON
